@@ -26,24 +26,30 @@ struct Generator {
 //        try structure.write(with: &format)
 //        try format.flush()
         
+        let client = try await NuGetClient()
+        
         var metadataFiles = try await getMetadataPackage(
+            client,
             packageID: "Microsoft.Windows.SDK.Contracts",
             packageVersion: "10.0.28000.2705"
         )
         metadataFiles.append(
             contentsOf: try await getMetadataPackage(
+                client,
                 packageID: "Microsoft.Windows.SDK.Win32Metadata",
                 packageVersion: "71.0.26-preview"
             )
         )
         metadataFiles.append(
             contentsOf: try await getMetadataPackage(
+                client,
                 packageID: "Microsoft.Windows.WDK.Win32Metadata",
                 packageVersion: "0.13.25-experimental"
             )
         )
         metadataFiles.append(
             contentsOf: try await getMetadataPackage(
+                client,
                 packageID: "Microsoft.WindowsAppSDK",
                 packageVersion: "2.5.1"
             )
@@ -90,6 +96,7 @@ struct Generator {
     static let cacheDirectoryName = ".winmd-cache"
     
     static func getMetadataPackage(
+        _ client: NuGetClient,
         packageID: String,
         packageVersion: String
     ) async throws -> [MetadataFile] {
@@ -123,6 +130,7 @@ struct Generator {
             return metadataFiles
         } else {
             let metadataFiles = try await fetchMetadataPackage(
+                client,
                 cachePath,
                 packageID,
                 packageVersion
@@ -133,18 +141,16 @@ struct Generator {
     }
     
     static func fetchMetadataPackage(
+        _ client: NuGetClient,
         _ cachePath: URL,
         _ packageID: String,
         _ packageVersion: String
     ) async throws -> [MetadataFile] {
-        print("Locating package: \(packageID)")
-        let packageResourceURL = try await getPackageDownloadURL(
+        print("Downloading \(packageID) \(packageVersion)")
+        let zipData = try await client.downloadPackage(
             packageID: packageID,
             packageVersion: packageVersion
         )
-
-        print("Downloading \(packageID) \(packageVersion)")
-        let zipData = try await download(url: packageResourceURL)
         
         print("Extracting nupkg")
         let zipEntries = try parseZip(from: zipData.span)

@@ -38,21 +38,33 @@ enum NuGetError: Error {
     case missingResource
 }
 
-func getPackageDownloadURL(packageID: String, packageVersion: String) async throws -> URL {
-    let indexURL = URL(string: "https://api.nuget.org/v3/index.json")!
-    let data = try await download(url: indexURL)
-    let serviceIndex = try JSONDecoder().decode(ServiceIndex.self, from: data)
+struct NuGetClient {
+    let packageContentResourceURL: URL
+    
+    init() async throws {
+        let indexURL = URL(string: "https://api.nuget.org/v3/index.json")!
+        let data = try await download(url: indexURL)
+        let serviceIndex = try JSONDecoder().decode(ServiceIndex.self, from: data)
 
-    guard let resource = serviceIndex.resources.first(where: { $0.type == "PackageBaseAddress/3.0.0" }) else {
-        throw NuGetError.missingResource
+        guard let contentResource = serviceIndex.resources.first(
+            where: { $0.type == "PackageBaseAddress/3.0.0" }
+        ) else {
+            throw NuGetError.missingResource
+        }
+        self.packageContentResourceURL = contentResource.url
     }
+    
+    func downloadPackage(packageID: String, packageVersion: String) async throws -> Data {
+        // equivalent to System.String.ToLowerInvariant() from .NET
+        let invariantLocale = Locale(identifier: "")
+        let lowerId = packageID.lowercased(with: invariantLocale)
+        let lowerVersion = packageVersion.lowercased(with: invariantLocale)
 
-    // equivalent to System.String.ToLowerInvariant() from .NET
-    let lowerId = packageID.lowercased(with: Locale(identifier: ""))
-    let lowerVersion = packageVersion
-
-    return resource.url
-        .appending(path: lowerId)
-        .appending(path: lowerVersion)
-        .appending(path: "\(lowerId).\(lowerVersion).nupkg")
+        let url = packageContentResourceURL
+            .appending(path: lowerId)
+            .appending(path: lowerVersion)
+            .appending(path: "\(lowerId).\(lowerVersion).nupkg")
+        
+        return try await download(url: url)
+    }
 }
