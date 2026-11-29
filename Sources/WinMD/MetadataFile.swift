@@ -108,7 +108,8 @@ public final class MetadataFile {
         }
     }
     
-    /// Calculates the row range in a linked table for a list column
+    /// Finds the contiguous row range in a child table that a 'list column' in a
+    /// parent table (e.g. TypeDef.MethodList) points to
     func listRowRange(
         forParentRow parentRowIndex: Index,
         startingChildIndex: Index,
@@ -136,9 +137,9 @@ public final class MetadataFile {
         return startingChildIndex..<exclusiveEndChildIndex
     }
     
-    /// Finds the row in a parent table that owns a specific child row when the
-    /// parent table has a 'list column' (e.g. TypeDef.MethodList) that points
-    /// to a contiguous range of child rows.
+    /// Finds the row index in a parent table that owns a specific child row
+    /// when the parent table has a 'list column' (e.g. TypeDef.MethodList) that
+    /// points to a contiguous range of child rows.
     func parentRow(
         searchingParentTable parentTableID: TableID,
         compareParentRow: (_ parentRowIndex: Index) throws -> Ordering
