@@ -17,6 +17,7 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-algorithms", from: "1.2.1"),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "602.0.0"),
         .package(url: "https://github.com/apple/swift-system", from: "1.8.0"),
+        .package(url: "https://github.com/CoreOffice/XMLCoder.git", from: "0.18.0")
     ],
 
     targets: [
@@ -25,9 +26,10 @@ let package = Package(
             dependencies: [
                 .target(name: "WinMD"),
                 .target(name: "Zip"),
+                .target(name: "NuGet"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
-                .product(name: "SystemPackage", package: "swift-system")
+                .product(name: "SystemPackage", package: "swift-system"),
             ],
             swiftSettings: [existentialAny],
         ),
@@ -38,6 +40,13 @@ let package = Package(
                 .product(name: "Algorithms", package: "swift-algorithms"),
             ],
             swiftSettings: [existentialAny],
+        ),
+        .target(
+            name: "NuGet",
+            dependencies: [
+                .product(name: "XMLCoder", package: "XMLCoder"),
+            ],
+            swiftSettings: [existentialAny]
         ),
         .target(
             name: "Zip",

@@ -1,5 +1,5 @@
 {
-  "originHash" : "0e4b1e106d4d80deaee79a3980528eb690313a484f7befd7c6ca5ab875723a29",
+  "originHash" : "6151d90ad112916976e643bb16d16734199f8f97e9ca8743a37370e64835fcd3",
   "pins" : [
     {
       "identity" : "swift-algorithms",
@@ -44,6 +44,15 @@
       "state" : {
         "revision" : "869129b7bf4ecc57b97d0193ad29690ca2134750",
         "version" : "1.8.1"
+      }
+    },
+    {
+      "identity" : "xmlcoder",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CoreOffice/XMLCoder.git",
+      "state" : {
+        "revision" : "42f62383dbcd074440cb1f6a750b9c02df9e7325",
+        "version" : "0.18.2"
       }
     }
   ],

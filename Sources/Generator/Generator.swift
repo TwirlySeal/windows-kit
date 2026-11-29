@@ -1,6 +1,7 @@
 import Foundation
 import Zip
 import WinMD
+import NuGet
 
 @main
 struct Generator {
@@ -28,82 +29,90 @@ struct Generator {
         
         let client = try await NuGetClient()
         
-        var metadataFiles = try await getMetadataPackage(
-            client,
-            packageID: "Microsoft.Windows.SDK.Contracts",
-            packageVersion: "10.0.28000.2705"
+        let dependencies = try await client.resolveDependencies(
+            id: "Microsoft.WindowsAppSDK",
+            version: "2.5.1"
         )
-        metadataFiles.append(
-            contentsOf: try await getMetadataPackage(
-                client,
-                packageID: "Microsoft.Windows.SDK.Win32Metadata",
-                packageVersion: "71.0.26-preview"
-            )
-        )
-        metadataFiles.append(
-            contentsOf: try await getMetadataPackage(
-                client,
-                packageID: "Microsoft.Windows.WDK.Win32Metadata",
-                packageVersion: "0.13.25-experimental"
-            )
-        )
-        metadataFiles.append(
-            contentsOf: try await getMetadataPackage(
-                client,
-                packageID: "Microsoft.WindowsAppSDK",
-                packageVersion: "2.5.1"
-            )
-        )
-        let database = try MetadataDB(files: metadataFiles)
+        for dependency in dependencies {
+            print("\(dependency.id): \(dependency.version)")
+        }
         
-        // Enum
-        try write(
-            type: database.findTypeDef(
-                namespace: "Windows.System.Diagnostics.DevicePortal",
-                name: "DevicePortalConnectionClosedReason"
-            ),
-            metadata: database
-        )
-        
-        // Enum (OptionSet)
-        try write(
-            type: database.findTypeDef(
-                namespace: "Windows.Media.Protection",
-                name: "RevocationAndRenewalReasons"
-            ),
-            metadata: database
-        )
-        
-        // Struct
-        try write(
-            type: database.findTypeDef(
-                namespace: "Windows.Management.Deployment",
-                name: "DeploymentProgress"
-            ),
-            metadata: database
-        )
-        
-        // Class with methods
-        try write(
-            type: database.findTypeDef(
-                namespace: "Windows.Storage",
-                name: "StorageFile"
-            ),
-            metadata: database
-        )
+//        var metadataFiles = try await getMetadataPackage(
+//            client,
+//            id: "Microsoft.Windows.SDK.Contracts",
+//            version: "10.0.28000.2705"
+//        )
+//        metadataFiles.append(
+//            contentsOf: try await getMetadataPackage(
+//                client,
+//                id: "Microsoft.Windows.SDK.Win32Metadata",
+//                version: "71.0.26-preview"
+//            )
+//        )
+//        metadataFiles.append(
+//            contentsOf: try await getMetadataPackage(
+//                client,
+//                id: "Microsoft.Windows.WDK.Win32Metadata",
+//                version: "0.13.25-experimental"
+//            )
+//        )
+//        metadataFiles.append(
+//            contentsOf: try await getMetadataPackage(
+//                client,
+//                id: "Microsoft.WindowsAppSDK",
+//                version: "2.5.1"
+//            )
+//        )
+//        let database = try MetadataDB(files: metadataFiles)
+//        
+//        // Enum
+//        try write(
+//            type: database.findTypeDef(
+//                namespace: "Windows.System.Diagnostics.DevicePortal",
+//                name: "DevicePortalConnectionClosedReason"
+//            ),
+//            metadata: database
+//        )
+//        
+//        // Enum (OptionSet)
+//        try write(
+//            type: database.findTypeDef(
+//                namespace: "Windows.Media.Protection",
+//                name: "RevocationAndRenewalReasons"
+//            ),
+//            metadata: database
+//        )
+//        
+//        // Struct
+//        try write(
+//            type: database.findTypeDef(
+//                namespace: "Windows.Management.Deployment",
+//                name: "DeploymentProgress"
+//            ),
+//            metadata: database
+//        )
+//        
+//        // Class with methods
+//        try write(
+//            type: database.findTypeDef(
+//                namespace: "Windows.Storage",
+//                name: "StorageFile"
+//            ),
+//            metadata: database
+//        )
     }
     
     static let cacheDirectoryName = ".winmd-cache"
     
     static func getMetadataPackage(
         _ client: NuGetClient,
-        packageID: String,
-        packageVersion: String
+        id: String,
+        version: String
     ) async throws -> [MetadataFile] {
         let cachePath = URL(
             fileURLWithPath: FileManager.default.currentDirectoryPath
         ).appending(
-            components: cacheDirectoryName, packageID, packageVersion,
+            components: cacheDirectoryName, id, version,
             directoryHint: .isDirectory
         )
         
@@ -132,8 +141,8 @@ struct Generator {
             let metadataFiles = try await fetchMetadataPackage(
                 client,
                 cachePath,
-                packageID,
-                packageVersion
+                id,
+                version
             )
             FileManager.default.createFile(atPath: successPath.path(), contents: nil)
             return metadataFiles
@@ -143,13 +152,13 @@ struct Generator {
     static func fetchMetadataPackage(
         _ client: NuGetClient,
         _ cachePath: URL,
-        _ packageID: String,
-        _ packageVersion: String
+        _ id: String,
+        _ version: String
     ) async throws -> [MetadataFile] {
-        print("Downloading \(packageID) \(packageVersion)")
+        print("Downloading \(id) \(version)")
         let zipData = try await client.downloadPackage(
-            packageID: packageID,
-            packageVersion: packageVersion
+            id: id,
+            version: version
         )
         
         print("Extracting nupkg")
