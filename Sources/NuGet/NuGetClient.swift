@@ -149,27 +149,18 @@ public struct NuGetClient: Sendable {
         
         var packages: [NuGetPackage] = []
         for dependency in dependencies {
-            let (version, kind) = try VersionRange.parse(dependency.version)
-            switch kind {
-            case .exactVersion:
-                packages.append(
-                    NuGetPackage(
-                        id: dependency.id,
-                        version: version.rawValue
-                    )
-                )
-            case .minVersion:
-                let resolvedVersion = try await resolvePackageVersion(
+            let range = try parseVersionRange(dependency.version)
+            
+            let resolvedVersion = try await resolvePackageVersion(
+                id: dependency.id,
+                versionRange: range
+            )
+            packages.append(
+                NuGetPackage(
                     id: dependency.id,
-                    minVersion: version
+                    version: resolvedVersion.rawValue
                 )
-                packages.append(
-                    NuGetPackage(
-                        id: dependency.id,
-                        version: resolvedVersion
-                    )
-                )
-            }
+            )
         }
         
         return packages
@@ -179,7 +170,7 @@ public struct NuGetClient: Sendable {
         let versions: [String]
     }
     
-    private func resolvePackageVersion(id: String, minVersion: NuGetVersion) async throws -> String {
+    private func resolvePackageVersion(id: String, versionRange: Interval<NuGetVersion>) async throws -> NuGetVersion {
         let lowerId = id.lowercased(with: invariantLocale)
         
         let url = artifactResourceURL
@@ -189,13 +180,14 @@ public struct NuGetClient: Sendable {
         let data = try await download(url: url)
         let versionResponse = try JSONDecoder().decode(NuGetVersionIndex.self, from: data)
         
-        let matchingVersion = try versionResponse.versions.first { versionString in
-            try NuGetVersion(parsing: versionString) >= minVersion
-        }
-        guard let matchingVersion else {
-            throw NuGetError.noVersionFound
+        // Versions are in ascending order and the lowest compatible version will be chosen
+        for versionString in versionResponse.versions {
+            let version = try NuGetVersion(parsing: versionString)
+            if versionRange.contains(version) {
+                return version
+            }
         }
         
-        return matchingVersion
+        throw NuGetError.noVersionFound
     }
 }

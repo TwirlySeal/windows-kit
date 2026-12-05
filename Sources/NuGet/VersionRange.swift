@@ -1,33 +1,91 @@
 enum VersionRangeError: Error {
-    case unsupportedRangeSyntax
+    case empty
+    case missingClosingBracket
+    case exclusiveSingleBound
+    case tooManyBounds
+    case noBounds
+    case inclusiveUnboundedEnd
+    case invalidInterval
 }
 
-enum VersionRange {
-    case minVersion
-    case exactVersion
+func parseVersionRange(_ input: String) throws -> Interval<NuGetVersion> {
+    let str = input.trimmingCharacters(in: .whitespacesAndNewlines)
     
-    static func parse(_ string: String) throws -> (version: NuGetVersion, kind: Self) {
-        let utf8 = string.utf8
-        
-        let firstByte = utf8.first
-        let lastByte = utf8.last
-        
-        if firstByte == UInt8(ascii: "(") || lastByte == UInt8(ascii: ")") ||
-            utf8.contains(UInt8(ascii: ",")) ||
-            utf8.contains(UInt8(ascii: "*")) {
-            throw VersionRangeError.unsupportedRangeSyntax
-        }
-        
-        if firstByte == UInt8(ascii: "[") && lastByte == UInt8(ascii: "]") {
-            let innerStart = utf8.index(after: utf8.startIndex)
-            let innerEnd = utf8.index(before: utf8.endIndex)
-            let innerString = String(string[innerStart..<innerEnd])
-            
-            let version = try NuGetVersion(parsing: innerString)
-            return (version, .exactVersion)
-        } else {
-            let version = try NuGetVersion(parsing: string)
-            return (version, .minVersion)
-        }
+    guard !str.isEmpty else {
+        throw VersionRangeError.empty
     }
+    
+    let isMinInclusive: Bool
+    switch str.first {
+    case "[":
+        isMinInclusive = true
+    case "(":
+        isMinInclusive = false
+    default:
+        // Minimum inclusive when no brackets
+        let version = try NuGetVersion(parsing: str)
+        return Interval.atLeast(version)
+    }
+    
+    let isMaxInclusive: Bool
+    switch str.last {
+    case "]":
+        isMaxInclusive = true
+    case ")":
+        isMaxInclusive = false
+    default:
+        // Bracketed range must have both opening and closing brackets
+        throw VersionRangeError.missingClosingBracket
+    }
+    
+    // Trim brackets
+    let inner = str.dropFirst().dropLast()
+    
+    // Keep empty subsequences so "[1.0.0, )" splits into ["1.0.0", " "]
+    let parts = inner
+        .split(separator: ",", omittingEmptySubsequences: false)
+        .map { $0.trimmingCharacters(in: .whitespaces) }
+    
+    switch parts.count {
+    case 1:
+        // [1.0.0] is allowed,
+        // (1.0.0] and "[1.0.0),(1.0.0)" are invalid.
+        guard isMinInclusive && isMaxInclusive else {
+            throw VersionRangeError.exclusiveSingleBound
+        }
+        let version = try NuGetVersion(parsing: parts[0])
+        return Interval.point(version)
+        
+    case 2:
+        // Two parts separated by a comma: e.g. "[1.0, 2.0)", "[1.0, )", "(, 2.0]"
+        let minStr = parts[0], maxStr = parts[1]
+        if minStr.isEmpty && maxStr.isEmpty {
+            throw VersionRangeError.noBounds
+        }
+        
+        let lower = try parseBound(minStr, isInclusive: isMinInclusive)
+        let upper = try parseBound(maxStr, isInclusive: isMaxInclusive)
+        
+        guard let interval = Interval(lower: lower, upper: upper) else {
+            throw VersionRangeError.invalidInterval
+        }
+        return interval
+        
+    default:
+        throw VersionRangeError.tooManyBounds
+    }
+}
+
+private func parseBound(_ text: String, isInclusive: Bool) throws -> Bound<NuGetVersion> {
+    if text.isEmpty {
+        // Unbounded ends must use '('
+        // "[, 2.0]" is invalid
+        guard !isInclusive else {
+            throw VersionRangeError.inclusiveUnboundedEnd
+        }
+        return .unbounded
+    }
+    
+    let version = try NuGetVersion(parsing: text)
+    return isInclusive ? .inclusive(version) : .exclusive(version)
 }
