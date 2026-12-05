@@ -72,30 +72,23 @@ struct NuGetVersion: Equatable, Comparable, Hashable {
         // If one array is a prefix of the other, the shorter one is ordered first
         // 1.0.0-alpha < 1.0.0-alpha.1
         for (leftLabel, rightLabel) in zip(lhs.releaseLabels, rhs.releaseLabels) {
-            let leftNumber = Int(leftLabel)
-            let rightNumber = Int(rightLabel)
-            
-            // If both are numeric, compare them as numbers
-            if let leftNumber, let rightNumber {
+            switch (Int(leftLabel), Int(rightLabel)) {
+            case let (leftNumber?, rightNumber?):
+                // Both are numeric, compare them as numbers
                 guard leftNumber == rightNumber else {
                     return leftNumber < rightNumber
                 }
-                continue
-            }
-            
-            // Numeric labels are ordered before alpha labels
-            if leftNumber != nil && rightNumber == nil {
+            case (_?, nil):
+                // Numeric labels are ordered before alpha labels
                 return true
-            }
-            
-            if leftNumber == nil && rightNumber != nil {
+            case (nil, _?):
                 return false
-            }
-            
-            // Neither are numeric, compare them as strings
-            let result = leftLabel.compare(rightLabel, options: [.caseInsensitive, .literal])
-            guard result == .orderedSame else {
-                return result == .orderedAscending
+            case (nil, nil):
+                // Neither are numeric, compare them as strings
+                let result = leftLabel.compare(rightLabel, options: [.caseInsensitive, .literal])
+                guard result == .orderedSame else {
+                    return result == .orderedAscending
+                }
             }
         }
         
