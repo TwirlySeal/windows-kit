@@ -30,8 +30,14 @@ enum NuGetError: Error {
 let invariantLocale = Locale(identifier: "")
 
 public struct NuGetClient: Sendable {
-    static let indexURL = URL(string: "https://api.nuget.org/v3/index.json")!
     let artifactResourceURL: URL
+    
+    static let indexURL = URL(string: "https://api.nuget.org/v3/index.json")!
+    
+    struct ServiceIndex: Decodable {
+        let version: String
+        let resources: [Resource]
+    }
     
     struct Resource: Decodable {
         let url: URL
@@ -43,11 +49,6 @@ public struct NuGetClient: Sendable {
             case type = "@type"
             case comment = "comment"
         }
-    }
-
-    struct ServiceIndex: Decodable {
-        let version: String
-        let resources: [Resource]
     }
     
     public init() async throws {
@@ -121,6 +122,8 @@ public struct NuGetClient: Sendable {
         let dependencies: NuspecDependencies?
     }
 
+    // This assumes `<group>` tags are not used to specify different sets of
+    // package dependencies based on the consumer's Target Framework
     struct NuspecDependencies: Decodable {
         let dependency: [NuspecDependency]
     }
