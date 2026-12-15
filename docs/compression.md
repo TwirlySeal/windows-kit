@@ -7,7 +7,7 @@ codebook may be statically defined by the specification or dynamic, where a
 codebook is generated specifically for the data and included as metadata within
 the compressed output.
 
-# Huffman coding
+## Huffman coding
 
 [Huffman Coding](https://www.youtube.com/watch?v=JsTptu56GM8) assigns
 variable-length codes to source symbols, such that the most frequent symbols
@@ -16,7 +16,7 @@ code (to prevent ambiguity when decoding).
 
 A standard Huffman codebook is represented as pairs of source symbols and codes.
 
-## Canonical Huffman coding
+### Canonical Huffman coding
 
 Canonical Huffman coding reduces the size of the codebook by only storing the
 length (in bits) of the code for each symbol. Each symbol and code can be

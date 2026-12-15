@@ -11,11 +11,9 @@ Windows APIs provided by this project will include:
 
 - [Windows SDK](https://learn.microsoft.com/en-us/windows/apps/windows-sdk/)
 
-- [Windows App
-  SDK](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/)
+- [Windows App SDK](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/)
 
-- [Windows Driver Kit
-  (WDK)](https://learn.microsoft.com/en-us/windows-hardware/drivers/)
+- [Windows Driver Kit (WDK)](https://learn.microsoft.com/en-us/windows-hardware/drivers/)
 
 ## How it works
 
@@ -23,26 +21,26 @@ To be able to call Windows APIs from Swift, we need to speak their **ABI**
 (Application Binary Interface) which defines how compiled programs can talk to
 each other. There are 3 main ABIs used on Windows:
 
-1.  The **C** programming language ABI, used by classic Win32 APIs and newer
-    APIs that need low level control like
-    [IORing](https://learn.microsoft.com/en-us/windows/win32/api/ioringapi/)
-    (detailed
-    [here](https://windows-internals.com/i-o-rings-when-one-i-o-operation-is-not-enough/)).
+1. The **C** programming language ABI, used by classic Win32 APIs and newer APIs
+   that need low level control like
+   [IORing](https://learn.microsoft.com/en-us/windows/win32/api/ioringapi/)
+   (detailed
+   [here](https://windows-internals.com/i-o-rings-when-one-i-o-operation-is-not-enough/)).
 
-2.  **COM** (Component Object Model), which adds object-oriented constructs and
-    reference counting on top of the C ABI. At the time, Microsoft’s MSVC
-    compiler for C++ lacked ABI stability, meaning binaries compiled with one
-    version could not call those compiled with another. Other C++ compilers with
-    their own incompatible ABIs were also commonly used in Windows development.
-    COM was designed to be a stable subset of the MSVC C++ ABI that could serve
-    as a standard for interoperability between different C++ compilers and other
-    languages like Delphi and Visual Basic. COM is used by Win32 APIs like
-    DirectX and the Windows Shell API.
+2. **COM** (Component Object Model), which adds object-oriented constructs and
+   reference counting on top of the C ABI. At the time, Microsoft’s MSVC
+   compiler for C++ lacked ABI stability, meaning binaries compiled with one
+   version could not call those compiled with another. Other C++ compilers with
+   their own incompatible ABIs were also commonly used in Windows development.
+   COM was designed to be a stable subset of the MSVC C++ ABI that could serve
+   as a standard for interoperability between different C++ compilers and other
+   languages like Delphi and Visual Basic. COM is used by Win32 APIs like
+   DirectX and the Windows Shell API.
 
-3.  **WinRT** (Windows Runtime), which is based on COM but adds additional
-    metadata to enable automatic generation of bindings for any programming
-    language. WinRT is used by modern, high-level Windows APIs for tasks such as
-    notifications and UI.
+3. **WinRT** (Windows Runtime), which is based on COM but adds additional
+   metadata to enable automatic generation of bindings for any programming
+   language. WinRT is used by modern, high-level Windows APIs for tasks such as
+   notifications and UI.
 
 Microsoft’s [win32metadata](https://github.com/microsoft/win32metadata) project
 also provides projection metadata for C and COM APIs.
@@ -81,8 +79,8 @@ to further improve the interface.
 
 - Works on Windows, macOS, and Linux
 
-- A WinMD parser made with [Swift Binary
-  Parsing](https://swiftpackageindex.com/apple/swift-binary-parsing)
+- A WinMD parser made with
+  [Swift Binary Parsing](https://swiftpackageindex.com/apple/swift-binary-parsing)
 
   - Only the subset of ECMA-335 used by Windows Metadata is implemented, which
     greatly reduces complexity
